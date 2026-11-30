@@ -96,7 +96,9 @@ async function openStore(event) {
     return null;
   }
   const { getStore } = require('@netlify/blobs');
-  return wrapBlobs(getStore(STORE, { consistency: 'strong' }));
+  // Lambda connectLambda context has edgeURL but not uncachedEdgeURL, so
+  // consistency: 'strong' throws on list/get. Default eventual consistency works.
+  return wrapBlobs(getStore(STORE));
 }
 
 // Read-modify-write with the blob etag, so two sign-ups cannot wipe each other.
