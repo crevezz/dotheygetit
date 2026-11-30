@@ -68,15 +68,15 @@ function connectFromEvent(event) {
 function wrapBlobs(raw) {
   return {
     async get(key) {
-      return raw.get(key, { type: 'json', consistency: 'strong' });
+      return raw.get(key, { type: 'json' });
     },
     async getWithMetadata(key) {
-      const got = await raw.getWithMetadata(key, { type: 'json', consistency: 'strong' });
+      const got = await raw.getWithMetadata(key, { type: 'json' });
       if (!got || got.data == null) return null;
       return { data: got.data, etag: got.etag || '' };
     },
     async setJSON(key, data, opts) {
-      const res = await raw.setJSON(key, data, Object.assign({ consistency: 'strong' }, opts || {}));
+      const res = await raw.setJSON(key, data, opts || {});
       if (res && typeof res.modified === 'boolean') return res;
       return { modified: true };
     },

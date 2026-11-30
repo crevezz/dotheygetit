@@ -115,7 +115,7 @@ exports.handler = async (event) => {
     }
 
     const people = await loadAll(store);
-    const plan = planPeople(people, asOf(data.date));
+    const plan = planPeople(people, asOf(data.planDate || data.date));
     if (action === 'plan') return res(200, redactPlan(plan));
     return res(200, statusOf(people, plan));
   } catch (e) {

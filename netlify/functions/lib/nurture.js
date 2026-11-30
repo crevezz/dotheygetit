@@ -436,7 +436,8 @@ async function importConsented(store, people, now, asOf) {
         subject,
       });
     } catch (e) {
-      skipped.push({ firstName: first, reason: 'store error' });
+      const detail = String((e && e.message) || e || 'error').slice(0, 120).replace(/[A-Za-z0-9_\-+/=]{24,}/g, '[redacted]');
+      skipped.push({ firstName: first, reason: 'store error: ' + detail });
     }
   }
   return { enrolled, skipped };
