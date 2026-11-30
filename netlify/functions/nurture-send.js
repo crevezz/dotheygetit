@@ -14,7 +14,7 @@ exports.setClockForTests = (fn) => {
   clock = typeof fn === 'function' ? fn : () => new Date();
 };
 
-exports.handler = async () => {
+exports.handler = async (event) => {
   if (!nurtureEnabled()) {
     console.log('nurture disabled');
     return { statusCode: 200, body: 'disabled' };
@@ -26,7 +26,7 @@ exports.handler = async () => {
   }
   let store;
   try {
-    store = await openStore();
+    store = await openStore(event);
   } catch (e) {
     console.error('nurture store unavailable:', e.message);
     return { statusCode: 200, body: 'no store' };

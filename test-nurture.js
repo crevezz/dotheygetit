@@ -12,10 +12,12 @@ const { setStoreForTests, memoryStore } = require('./netlify/functions/lib/nurtu
 const {
   marketingConsent, ukDate, nextStepDay, contentForDay, COPY, planPeople, formatPlan,
   enrol, runNurture, signToken, verifyToken, nurtureEnabled, unsubscribeSecret,
+  backfillLastStep, importConsented, redactPlan, loadAll, rememberDownload,
   nurtureIdempotencyKey, LIMITS, renderTip, blockedAddress, LINK_COLOUR,
   textUrls, previewMessages, sendPreview,
 } = require('./netlify/functions/lib/nurture');
 const previewFn = require('./netlify/functions/nurture-preview');
+const backfillFn = require('./netlify/functions/nurture-backfill');
 
 const SECRET = 'nurture-test-secret-value';
 const LEAD = 'lead-secret-test-value';
@@ -525,6 +527,51 @@ function formInner(html, formName) {
       check(missing.result.statusCode === 401 && calls.length === 0, 'preview without the secret sends nothing');
     });
   });
+
+
+  check(backfillLastStep('2026-11-28T14:04:40.000Z', '2026-12-01') === 0, 'backfill under 5 days starts at day 2');
+  check(backfillLastStep('2026-11-26T10:41:01.000Z', '2026-12-01') === 2, 'backfill on day 5 keeps day 5 due');
+  check(backfillLastStep('2026-11-20T13:59:07.000Z', '2026-12-01') === 9, 'backfill at day 11 does not catch up day 14 early');
+  check(backfillLastStep('2026-11-17T21:09:31.000Z', '2026-12-01') === 9, 'backfill on day 14 keeps day 14 due');
+
+  const backfillStore = memoryStore();
+  const imported = await importConsented(backfillStore, [
+    { email: 'rehana@school.sch.uk', firstName: 'Rehana', subject: 'science', source: 'facebook', consent: true, enrolledAt: '2026-11-28T14:04:40.000Z' },
+    { email: 'alison@school.sch.uk', firstName: 'Alison', subject: 'science', source: 'facebook', consent: 'yes', enrolledAt: '2026-11-26T10:41:01.000Z' },
+    { email: 'andrew@school.sch.uk', firstName: 'Andrew', subject: 'maths', source: 'facebook', consent: true, enrolledAt: '2026-11-20T13:59:07.000Z' },
+    { email: 'lynsey@school.sch.uk', firstName: 'Lynsey', subject: 'maths', source: 'facebook', consent: true, enrolledAt: '2026-11-17T21:09:31.000Z' },
+    { email: 'nope@school.sch.uk', firstName: 'Nope', subject: 'maths', source: 'facebook', consent: 'no', enrolledAt: '2026-11-17T21:09:31.000Z' },
+    { email: 'test@meta.com', firstName: 'Meta', subject: 'maths', source: 'facebook', consent: true, enrolledAt: '2026-11-17T21:09:31.000Z' },
+  ], new Date('2026-11-30T13:00:00.000Z'), '2026-12-01');
+  check(imported.enrolled.length === 4 && imported.skipped.some((row) => row.reason === 'no marketing consent') && imported.skipped.some((row) => row.reason === 'blocked'), 'backfill stores only consented, non-test addresses');
+  const again = await importConsented(backfillStore, [
+    { email: 'rehana@school.sch.uk', firstName: 'Rehana', subject: 'science', source: 'facebook', consent: true, enrolledAt: '2026-11-28T14:04:40.000Z' },
+  ], new Date('2026-11-30T13:00:00.000Z'), '2026-12-01');
+  check(again.enrolled.length === 0 && again.skipped[0].reason === 'already enrolled', 'backfill does not restart an existing subscriber');
+  const planned = redactPlan(planPeople(await loadAll(backfillStore), '2026-12-01'));
+  check(planned.dueCount === 3 && planned.dueByStep['2'] === 1 && planned.dueByStep['5'] === 1 && planned.dueByStep['14'] === 1, '1 Dec plan is one email each for days 2, 5 and 14', JSON.stringify(planned.dueByStep));
+  check(planned.due.every((row) => !JSON.stringify(row).includes('@')), 'plan response has no email addresses');
+
+  setStoreForTests(backfillStore);
+  await withEnv({ LEAD_WEBHOOK_SECRET: LEAD }, async () => {
+    const forbidden = await backfillFn.handler({ httpMethod: 'POST', headers: {}, body: '{"action":"plan","date":"2026-12-01"}' });
+    check(forbidden.statusCode === 401, 'backfill without the secret is rejected');
+    const plannedHttp = await backfillFn.handler({
+      httpMethod: 'POST',
+      headers: { 'x-lead-secret': LEAD },
+      body: JSON.stringify({ action: 'plan', date: '2026-12-01' }),
+    });
+    const plannedBody = JSON.parse(plannedHttp.body);
+    check(plannedHttp.statusCode === 200 && plannedBody.dueCount === 3, 'protected plan endpoint returns the dry run');
+    check(!plannedHttp.body.includes('@'), 'protected plan body has no email addresses');
+  });
+  setStoreForTests(null);
+
+  setStoreForTests(null);
+  const noStore = await capture(() => rememberDownload({
+    email: ADA, firstName: 'Ada', subject: 'maths', source: 'site', consent: 'yes', now: new Date(),
+  }));
+  check(noStore.errs.join('\n').includes('nurture enrol skipped: store unavailable'), 'a missing blobs context is logged instead of swallowed');
 
   function walk(dir, out = []) {
     for (const name of fs.readdirSync(dir)) {

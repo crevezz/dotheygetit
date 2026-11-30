@@ -1,5 +1,9 @@
 // One JSON record per subscriber in Netlify Blobs (store name nurture-subscribers).
 // No extra hosted database. Tests inject a memory store with setStoreForTests.
+//
+// These functions use the Lambda-compatible `exports.handler` form. In that
+// mode Netlify does not set NETLIFY_BLOBS_CONTEXT automatically, so callers
+// must pass the Lambda event and we call connectLambda(event) first.
 
 const STORE = 'nurture-subscribers';
 
@@ -40,6 +44,16 @@ function blobsConfigured() {
   return typeof ctx === 'string' && ctx.length > 0;
 }
 
+function connectFromEvent(event) {
+  if (!event || testStore) return;
+  try {
+    const { connectLambda } = require('@netlify/blobs');
+    connectLambda(event);
+  } catch (e) {
+    console.error('nurture blobs connect failed:', e.message);
+  }
+}
+
 function wrapBlobs(raw) {
   return {
     async get(key) {
@@ -63,9 +77,13 @@ function wrapBlobs(raw) {
   };
 }
 
-async function openStore() {
+async function openStore(event) {
   if (testStore) return testStore;
-  if (!blobsConfigured()) return null;
+  if (event) connectFromEvent(event);
+  if (!blobsConfigured()) {
+    console.error('nurture store unavailable: no blobs context');
+    return null;
+  }
   const { getStore } = require('@netlify/blobs');
   return wrapBlobs(getStore(STORE, { consistency: 'strong' }));
 }
@@ -93,6 +111,8 @@ module.exports = {
   STORE,
   setStoreForTests,
   memoryStore,
+  blobsConfigured,
+  connectFromEvent,
   openStore,
   updateRecord,
 };

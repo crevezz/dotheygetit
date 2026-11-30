@@ -48,7 +48,7 @@ exports.handler = async (event) => {
   if (!email) return html(400, page('bad'));
   let store;
   try {
-    store = await openStore();
+    store = await openStore(event);
   } catch (e) {
     console.error('nurture unsubscribe failed:', e.message);
     return html(500, page('store'));

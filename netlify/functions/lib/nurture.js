@@ -337,13 +337,135 @@ async function enrol(store, input) {
 
 async function rememberDownload(input) {
   try {
-    const store = await openStore();
-    if (!store) return;
+    const store = await openStore(input && input.event);
+    if (!store) {
+      console.error('nurture enrol skipped: store unavailable');
+      return { ok: false, reason: 'no store' };
+    }
     const result = await enrol(store, input);
     if (result && result.ok === false && result.reason !== 'blocked') console.error('nurture enrol skipped:', result.reason);
+    return result;
   } catch (e) {
     console.error('nurture enrol failed:', e.message);
+    return { ok: false, reason: 'error' };
   }
+}
+
+// When importing people who missed the live sequence, do not catch up
+// day 2, 5, 9 and 14 on consecutive mornings. Day 2 is still sent if they
+// signed up fewer than 5 UK days ago. Otherwise mark every earlier step
+// complete and only send the step that falls due on a given day.
+function backfillLastStep(enrolledAt, now) {
+  const age = daysBetween(enrolledAt, todayKey(now));
+  if (age < 5) return 0;
+  let last = 0;
+  const steps = FIXED_DAYS.slice();
+  if (age >= TIP_START) {
+    for (let day = TIP_START; day <= age; day += TIP_EVERY) steps.push(day);
+  }
+  for (const day of steps) {
+    if (day < age && day > last) last = day;
+  }
+  return last;
+}
+
+function importSubject(value) {
+  const key = String(value || '').trim().toLowerCase();
+  if (key === 'maths' || key === 'science' || key === 'english' || key === 'history' || key === 'geography') return key;
+  return 'all';
+}
+
+async function importConsented(store, people, now, asOf) {
+  const when = now || new Date();
+  const stepAsOf = asOf || when;
+  const enrolled = [];
+  const skipped = [];
+  for (const raw of people || []) {
+    const email = normalizeEmail(raw && raw.email);
+    const first = cleanName(raw && (raw.firstName || raw.first_name));
+    const source = raw && raw.source === 'site' ? 'site' : 'facebook';
+    const subject = importSubject(raw && raw.subject);
+    if (!email) {
+      skipped.push({ firstName: first, reason: 'invalid' });
+      continue;
+    }
+    if (blockedAddress(email)) {
+      skipped.push({ firstName: first, reason: 'blocked' });
+      continue;
+    }
+    if (!marketingConsent(raw && (raw.consent != null ? raw.consent : raw.marketingConsent))) {
+      skipped.push({ firstName: first, reason: 'no marketing consent' });
+      continue;
+    }
+    let enrolledAt;
+    try {
+      enrolledAt = iso(raw.enrolledAt || raw.signedUpAt || when);
+    } catch (e) {
+      skipped.push({ firstName: first, reason: 'bad date' });
+      continue;
+    }
+    const lastStepSent = backfillLastStep(enrolledAt, stepAsOf);
+    try {
+      const result = await updateRecord(store, email, (current) => {
+        if (current && current.unsubscribed) return null;
+        if (current && current.marketingConsent && current.enrolledAt) return null;
+        if (!current) {
+          const rec = blankRecord({ email, firstName: first, subject, source, consent: true }, enrolledAt);
+          rec.lastStepSent = lastStepSent;
+          return rec;
+        }
+        const next = JSON.parse(JSON.stringify(current));
+        next.marketingConsent = true;
+        next.consentedAt = enrolledAt;
+        next.enrolledAt = enrolledAt;
+        next.lastStepSent = lastStepSent;
+        if (next.firstName === 'there' && first !== 'there') next.firstName = first;
+        if (!next.subject) next.subject = subject;
+        return next;
+      });
+      if (!result.written) {
+        const reason = result.record && result.record.unsubscribed ? 'unsubscribed' : 'already enrolled';
+        skipped.push({ firstName: first, reason });
+        continue;
+      }
+      enrolled.push({
+        firstName: result.record.firstName || first,
+        lastStepSent,
+        enrolledAt,
+        source,
+        subject,
+      });
+    } catch (e) {
+      skipped.push({ firstName: first, reason: 'store error' });
+    }
+  }
+  return { enrolled, skipped };
+}
+
+function redactPlan(plan) {
+  const dueByStep = {};
+  for (const row of (plan && plan.due) || []) {
+    const key = String(row.day);
+    dueByStep[key] = (dueByStep[key] || 0) + 1;
+  }
+  return {
+    date: plan && plan.date,
+    dueCount: ((plan && plan.due) || []).length,
+    skippedCount: ((plan && plan.skipped) || []).length,
+    dueByStep,
+    due: ((plan && plan.due) || []).map((row) => ({
+      firstName: row.firstName,
+      day: row.day,
+      mailSubject: row.mailSubject,
+      source: row.source,
+      subject: row.subject,
+    })),
+    skippedReasons: ((plan && plan.skipped) || []).reduce((acc, row) => {
+      const reason = row.reason || 'unknown';
+      acc[reason] = (acc[reason] || 0) + 1;
+      return acc;
+    }, {}),
+  };
 }
 
 async function unsubscribe(store, email, now) {
@@ -619,9 +741,13 @@ module.exports = {
   nurtureIdempotencyKey,
   enrol,
   rememberDownload,
+  backfillLastStep,
+  importConsented,
+  redactPlan,
   unsubscribe,
   planPeople,
   formatPlan,
+  loadAll,
   runNurture,
   page,
   downloadSubject,

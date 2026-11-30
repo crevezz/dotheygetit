@@ -137,6 +137,7 @@ exports.handler = async (event) => {
       source: 'facebook',
       consent: fields.marketing_consent,
       now: new Date(),
+      event,
     });
   } catch (e) {
     console.error('nurture enrol failed:', e.message);

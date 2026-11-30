@@ -30,6 +30,7 @@ exports.handler = async (event) => {
           source: 'site',
           consent: d.marketing_consent,
           now: new Date(),
+          event,
         });
       }
     } catch (e) {
