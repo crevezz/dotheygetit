@@ -119,7 +119,8 @@ exports.handler = async (event) => {
     if (action === 'plan') return res(200, redactPlan(plan));
     return res(200, statusOf(people, plan));
   } catch (e) {
-    console.error('nurture backfill failed:', e.message);
-    return res(500, { error: 'error' });
+    const detail = String((e && e.message) || e || 'error').slice(0, 180).replace(/[A-Za-z0-9_\-+/=]{24,}/g, '[redacted]');
+    console.error('nurture backfill failed:', detail);
+    return res(500, { error: 'error', detail });
   }
 };

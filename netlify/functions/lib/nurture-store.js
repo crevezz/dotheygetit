@@ -44,11 +44,22 @@ function blobsConfigured() {
   return typeof ctx === 'string' && ctx.length > 0;
 }
 
+function lowerHeaders(headers) {
+  const out = {};
+  if (!headers || typeof headers !== 'object') return out;
+  for (const key of Object.keys(headers)) {
+    const value = headers[key];
+    out[String(key).toLowerCase()] = Array.isArray(value) ? value[0] : value;
+  }
+  return out;
+}
+
 function connectFromEvent(event) {
   if (!event || testStore) return;
   try {
     const { connectLambda } = require('@netlify/blobs');
-    connectLambda(event);
+    // connectLambda reads event.headers["x-nf-site-id"] with that exact casing.
+    connectLambda(Object.assign({}, event, { headers: lowerHeaders(event.headers) }));
   } catch (e) {
     console.error('nurture blobs connect failed:', e.message);
   }
