@@ -1,10 +1,10 @@
 module.exports = {
   slug: 'cold-calling-vs-no-hands-up',
-  title: 'Cold calling vs no-hands-up: who is lost',
+  title: 'No hands up vs cold calling in class',
   h1: 'Cold calling vs no-hands-up: how to find who is <em>actually</em> lost',
   desc: 'Cold calling and no-hands-up are not the same routine. How to run each one without a humiliation, and why neither shows you the whole class.',
-  metaDesc: 'Cold calling vs no-hands-up: what each routine actually does in class, how to run them fairly, and how to find who is lost.',
-  twitter: 'Cold calling and no-hands-up are not the same thing. How to run each one, and why neither shows you the whole class.',
+  metaDesc: 'No hands up and cold calling compared for UK teachers: how to run each fairly, and why neither on its own shows who actually understood.',
+  twitter: 'No hands up and cold calling compared for UK teachers: how to run each fairly, and why neither on its own shows who actually understood.',
   date: '2026-10-27',
   mins: 8,
   lede: 'No-hands-up and cold calling both stop the same six pupils answering everything. They are not the same move, and neither one tells you who is lost. They tell you about the pupil you named.',

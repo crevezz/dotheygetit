@@ -52,6 +52,30 @@
 # /blog/blog.css lives in this folder.
 # BEGIN blog-post-redirects
 [[redirects]]
+  from = "/blog/exit-ticket-tool"
+  to = "/exit-ticket-tool"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/blog/exit-ticket-tool/"
+  to = "/exit-ticket-tool"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/blog/when-homework-is-written-by-ai"
+  to = "/when-homework-is-written-by-ai"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/blog/when-homework-is-written-by-ai/"
+  to = "/when-homework-is-written-by-ai"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/blog/exit-ticket-ideas"
   to = "/exit-ticket-ideas"
   status = 301
