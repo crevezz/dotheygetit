@@ -29,6 +29,8 @@ const RESERVED = new Set([
 ]);
 
 const POST_ORDER = [
+  'exit-ticket-tool',
+  'when-homework-is-written-by-ai',
   'exit-ticket-ideas',
   'assessment-for-learning-strategies',
   'hinge-questions',
@@ -49,6 +51,7 @@ const ORIGINAL = {
     title: 'How do you know who understood the lesson?',
     desc: 'The nod is not evidence. Why "does that make sense?" tells you nothing, and how to find out in two minutes who understood, who is shaky, and who is quietly bluffing.',
     date: '2026-09-20',
+    dateModified: '2026-12-01',
     mins: 6
   },
   'exit-tickets-why-teachers-stop': {
@@ -62,6 +65,7 @@ const ORIGINAL = {
     title: 'How to spot the pupils who are quietly faking it',
     desc: 'The echo, the confident wrong answer, the shrug with a smile. Six tells that a pupil has no idea, and three questions that flush it out without embarrassing anyone.',
     date: '2026-09-20',
+    dateModified: '2026-12-01',
     mins: 7
   }
 };
@@ -457,7 +461,7 @@ ${related.map(card).join('\n')}
   <div class="wrap">
 ${p.body.trim()}
 ${faqHtml}
-${CTA}
+${p.cta || CTA}
 ${next}
   </div>
 ${NEWSLETTER}
@@ -672,7 +676,7 @@ function renderSitemap(all) {
     { loc: `${SITE}/new-teacher-pack/`, lastmod: '2026-10-27', changefreq: 'monthly', priority: '0.9' },
     { loc: `${SITE}/first-day-back-after-half-term/`, lastmod: '2026-10-31', changefreq: 'monthly', priority: '0.9' },
     { loc: `${SITE}/first-day-back-after-half-term/first-day-back-starter-pack.pdf`, lastmod: '2026-10-31', changefreq: 'yearly', priority: '0.6' },
-    { loc: `${SITE}/blog/`, lastmod: '2026-10-27', changefreq: 'weekly', priority: '0.8' },
+    { loc: `${SITE}/blog/`, lastmod: '2026-12-01', changefreq: 'weekly', priority: '0.8' },
     ...all.map((p) => ({
       loc: `${SITE}/${p.slug}`,
       lastmod: p.dateModified || p.date,

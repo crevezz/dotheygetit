@@ -6,7 +6,7 @@ module.exports = {
   metaDesc: 'Plickers alternatives for UK teachers: when to keep the cards, when boards or a quiz are enough, and when you need a written check instead of A to D.',
   twitter: 'Plickers alternatives, compared fairly. When to keep the cards, when boards or a quiz are enough, and when you need a written check.',
   date: '2026-10-27',
-  dateModified: '2026-11-16',
+  dateModified: '2026-12-01',
   mins: 8,
   lede: 'Plickers became popular for a good reason. Every pupil answers, nobody needs a tablet, and you can see the spread without taking books in. A good alternative depends on the constraint: boards or cards if pupils have no device, a quiz for recall, or a short written check if you need the reason rather than A to D.',
   related: ['free-formative-assessment-tools', 'mini-whiteboards-vs-digital-checks', 'exit-tickets-why-teachers-stop'],
@@ -53,7 +53,7 @@ module.exports = {
   <p class="fine">Type a topic, pupils join with a class code, no account, and you see green, amber or red by name in about two minutes. See <a href="/">Get It?</a> or the <a href="/#pricing">current free plan</a>.</p>
 </section>
 
-<p>A wider buying guide is in <a href="/free-formative-assessment-tools">free formative assessment tools</a>. Boards versus a private answer is in <a href="/mini-whiteboards-vs-digital-checks">mini whiteboards versus a digital check</a>. If what you liked was one question at the end, see <a href="/exit-tickets-why-teachers-stop">why teachers stop using exit tickets</a>. More notes are on <a href="/blog/">the blog</a>.</p>
+<p>A wider buying guide is in <a href="/free-formative-assessment-tools">free formative assessment tools</a>. Boards versus a private answer is in <a href="/mini-whiteboards-vs-digital-checks">mini whiteboards versus a digital check</a>. If what you liked was one question at the end, see <a href="/exit-tickets-why-teachers-stop">why teachers stop using exit tickets</a>, or the <a href="/exit-ticket-tool">exit ticket tool</a> if you want to run the check. More notes are on <a href="/blog/">the blog</a>.</p>
 
 <h2>What Plickers actually is</h2>
 

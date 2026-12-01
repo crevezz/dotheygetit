@@ -41,6 +41,8 @@ WHITE = (255, 255, 255)
 # live here too. Post modules can set ogLine and that wins.
 LINES = {
     'exit-ticket-ideas': 'Exit tickets\nthat show who got it',
+    'exit-ticket-tool': 'An exit ticket\nfor the whole class',
+    'when-homework-is-written-by-ai': 'If AI wrote\nthe homework',
     'assessment-for-learning-strategies': 'AfL that survives\na real lesson',
     'hinge-questions': 'Hinge questions\nfor tomorrow',
     'checking-for-understanding': 'Checks that show\nthe whole class',

@@ -38,9 +38,21 @@
   </url>
   <url>
     <loc>https://dotheygetit.app/blog/</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dotheygetit.app/exit-ticket-tool</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://dotheygetit.app/when-homework-is-written-by-ai</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://dotheygetit.app/exit-ticket-ideas</loc>
@@ -62,7 +74,7 @@
   </url>
   <url>
     <loc>https://dotheygetit.app/checking-for-understanding</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -92,19 +104,19 @@
   </url>
   <url>
     <loc>https://dotheygetit.app/plickers-alternatives</loc>
-    <lastmod>2026-11-16</lastmod>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://dotheygetit.app/free-formative-assessment-tools</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://dotheygetit.app/how-do-you-know-who-understood</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -116,7 +128,7 @@
   </url>
   <url>
     <loc>https://dotheygetit.app/pupils-quietly-faking-it</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

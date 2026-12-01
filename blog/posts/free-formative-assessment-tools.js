@@ -6,14 +6,14 @@ module.exports = {
   metaDesc: 'Free formative assessment tools for UK teachers: what is really free, what the catch is, and how to see who needs help.',
   twitter: 'Free formative assessment tools that fit a UK school day. What you already have, and what is worth adding.',
   date: '2026-10-27',
-  dateModified: '2026-11-25',
+  dateModified: '2026-12-01',
   mins: 8,
   lede: 'Most "free" classroom tools are free until the class is too big, the question type you need is on the paid plan, or the login has eaten the starter. Here is a way to choose that starts from the lesson, not from a pricing page.',
   related: ['plickers-alternatives', 'mini-whiteboards-vs-digital-checks', 'exit-ticket-ideas'],
   faq: [
     {
       q: 'What free formative assessment tools can UK teachers use?',
-      a: 'Mini whiteboards, a named slip of paper, and the forms tool in Microsoft 365 or Google Workspace if the school already has it. Plickers has a free core for multiple-choice card scanning. Kahoot has a free plan with a participant cap. Get It? is free for a limited time for a short explanation check. The best free tool is the one you will still use on a busy week.'
+      a: 'Mini whiteboards, a named slip of paper, and the forms tool in Microsoft 365 or Google Workspace if the school already has it. Plickers has a free core for multiple-choice card scanning. Kahoot has a free plan with a participant cap. Get It? is a short explanation check. Free plan, no card needed. The best free tool is the one you will still use on a busy week.'
     },
     {
       q: 'What is the best free formative assessment tool?',
@@ -47,7 +47,7 @@ module.exports = {
 
 <p>Mini whiteboards are the default for a reason. No login, no battery on their side, a diagram is allowed, a phone ban is irrelevant. They are public, so the pupil who waits can copy, and there is no record after they wipe. Use them for methods and sketches. Do not use a one-word show-me as proof of a reason.</p>
 
-<p>A named exit slip is also free. One question, a name, a pile. The pile is why people stop, not because the question was wrong. If you use paper, collect six from the pupils you are unsure about rather than thirty you will not read. The question bank is the exit-ticket page. The medium can stay paper forever. There is no moral prize for using a website.</p>
+<p>A named exit slip is also free. One question, a name, a pile. The pile is why people stop, not because the question was wrong. If you use paper, collect six from the pupils you are unsure about rather than thirty you will not read. The question bank is the exit-ticket page. The medium can stay paper forever. There is no moral prize for using a website. To run the same check on a device, see the <a href="/exit-ticket-tool">exit ticket tool</a>.</p>
 
 <h2>What the school account already includes</h2>
 
@@ -69,9 +69,9 @@ module.exports = {
 
 <h2>A two-minute check, and the honest limits</h2>
 
-<p><a href="/thank-you/">Get It?</a> is free for a limited time, no card, while it is being tried with teachers. You type the topic you taught. It drafts the questions. You edit or delete any you do not want. Pupils open a code on any device, no account, and answer in their own words, typed or spoken. It is not multiple choice. In about two minutes you see who has got it, who is unsure, and who needs help.</p>
+<p><a href="/thank-you/">Get It?</a> has a Free plan, no card needed. You type the topic you taught. It drafts the questions. You edit or delete any you do not want. Pupils open a code on any device, no account, and answer in their own words, typed or spoken. It is not multiple choice. In about two minutes you see who has got it, who is unsure, and who needs help.</p>
 
-<p>The limits are part of the choice. It needs a device and a connection, so a phone ban with no laptops sends you back to boards. A first name is enough, and it should be a first name rather than more than you need. The answers are read by an AI service so you are not marking at the door. The colour you see is guidance. It can be wrong, and you can change it. If school policy says pupil responses must not go to an external AI service, do not use it. That is written on the <a href="https://app.dotheygetit.app/privacy">privacy</a> page, and it is a real constraint, not a footnote.</p>
+<p>The limits are part of the choice. It needs a device and a connection, so a phone ban with no laptops sends you back to boards. A first name is enough, and it should be a first name rather than more than you need. The answers are read by an AI service. The colour you see is guidance. It can be wrong, and you can change it. If school policy says pupil responses must not go to an external AI service, do not use it. That is written on the <a href="https://app.dotheygetit.app/privacy">privacy</a> page, and it is a real constraint, not a footnote.</p>
 
 <p>Use it when the question is "can they explain this, all of them, before I move on?" Do not use it to replace a diagram on a board, and do not use it as a graded test. Formative tools get ruined by being asked to feed a mark book.</p>
 

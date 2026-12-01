@@ -6,7 +6,7 @@ module.exports = {
   metaDesc: 'Checking for understanding in a real lesson: quick techniques that show the whole class, not just the pupils with their hands up.',
   twitter: 'Checking for understanding without another worksheet. What each quick technique shows you, and what it hides.',
   date: '2026-10-27',
-  dateModified: '2026-11-25',
+  dateModified: '2026-12-01',
   mins: 8,
   lede: 'Checking for understanding is the bit of the lesson where you stop performing and find out. Most of the usual moves check the six pupils who like answering. These are the ones that show you the room.',
   related: ['how-do-you-know-who-understood', 'mini-whiteboards-vs-digital-checks', 'cold-calling-vs-no-hands-up'],
@@ -73,9 +73,9 @@ module.exports = {
 
 <h2>6. One question before the bell</h2>
 
-<p>Leave four minutes. One question, the point of the lesson, impossible to copy from a still-projected slide. They answer. You sort got it, nearly, and a named wrong idea. You do not set homework as the check. Homework comes back too late, and a lot of it is no longer only their thinking.</p>
+<p>Leave four minutes. One question, the point of the lesson, impossible to copy from a still-projected slide. They answer. You sort got it, nearly, and a named wrong idea. You do not set homework as the check. Homework comes back too late, and a lot of it is no longer only their thinking. If the page may have been written by AI, the longer note is <a href="/when-homework-is-written-by-ai">when homework is written by AI</a>.</p>
 
-<p>This is the exit ticket, and it is the right tool when the decision is tomorrow's first five minutes. It is the wrong tool for "shall I start the practice task", because the practice task is now.</p>
+<p>This is the exit ticket, and it is the right tool when the decision is tomorrow's first five minutes. It is the wrong tool for "shall I start the practice task", because the practice task is now. How to run that question on a device, in class or for homework, is the <a href="/exit-ticket-tool">exit ticket tool</a>.</p>
 
 <h2>7. A private answer, when you need the names</h2>
 
