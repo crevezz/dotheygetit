@@ -94,7 +94,7 @@ module.exports = {
 
 <p>Two checks in a lesson is plenty if you mean them. Six checks that you ignore will train the class to perform understanding. They are already quite good at that.</p>
 
-<p>When the private version is the one you need, and you do not want to carry the paper, type the topic into <a href="/thank-you/">Get It?</a>. It writes the questions, you edit them, every pupil answers on any device with a code, and you see who has got it, who is unsure, and who needs help. About two minutes. Free for a limited time, no card, no accounts for them. If there is no device in the room, use the board or the margin. A check you can run beats a better check you skip.</p>
+<p>When the private version is the one you need, and you do not want to carry the paper, type the topic into <a href="/thank-you/">Get It?</a>. It writes the questions, you edit them, every pupil answers on any device with a code, and you see who has got it, who is unsure, and who needs help. About two minutes. Free plan, no card needed, and no accounts for them. If there is no device in the room, use the board or the margin. A check you can run beats a better check you skip.</p>
 `
 
 };
