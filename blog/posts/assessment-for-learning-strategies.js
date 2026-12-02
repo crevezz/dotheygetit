@@ -46,13 +46,13 @@ module.exports = {
 
 <h2>A hinge, once, in the middle</h2>
 
-<p>Somewhere in the lesson there is a point where going on would be a mistake if a chunk of the class has the wrong idea. Plan one question for that point. Every pupil answers. Each wrong option is a mistake you have really seen, not a joke answer.</p>
+<p>Somewhere in the lesson there is a point where going on would be a mistake if a chunk of the class has <a href="/spot-misconceptions-in-lesson">the wrong idea</a>. Plan one question for that point. Every pupil answers. Each wrong option is a mistake you have really seen, not a joke answer.</p>
 
-<p>That is a <a href="/hinge-questions">hinge question</a>, and it earns its place because the lesson can still bend. An exit ticket cannot bend the lesson you have already finished. A starter cannot tell you whether today's explanation worked. The hinge is the AfL strategy that sits in the middle on purpose. One is enough. Three hinges and you no longer have a lesson. You have a quiz with interruptions.</p>
+<p>That is a <a href="/hinge-questions">hinge question</a>, and it earns its place because the lesson can still bend. <a href="/exit-ticket-ideas">An exit ticket</a> cannot bend the lesson you have already finished. <a href="/retrieval-practice-starters">A starter</a> cannot tell you whether today's explanation worked. The hinge is the AfL strategy that sits in the middle on purpose. One is enough. Three hinges and you no longer have a lesson. You have a quiz with interruptions.</p>
 
 <h2>Every pupil answers something</h2>
 
-<p>Hands-up AfL is AfL for six pupils. You already knew those six. The strategies that change a lesson are the ones where the quiet pupil also has to commit: a word on a mini whiteboard, a sentence in the margin, a private answer on a device, a name you choose after everyone has had time to think.</p>
+<p><a href="/cold-calling-vs-no-hands-up">Hands-up AfL</a> is AfL for six pupils. You already knew those six. The strategies that change a lesson are the ones where the quiet pupil also has to commit: <a href="/mini-whiteboards-vs-digital-checks">a word on a mini whiteboard</a>, a sentence in the margin, a private answer on a device, a name you choose after everyone has had time to think.</p>
 
 <p>A menu of those moves, and what each one hides, is in <a href="/checking-for-understanding">checking for understanding</a>. The principle is smaller than the menu. If you cannot name pupils who have not got it, you have not checked. You have had a conversation with the willing.</p>
 
@@ -81,7 +81,7 @@ module.exports = {
 
 <h2>A shape you can repeat tomorrow</h2>
 
-<p>Objective in language a pupil could fail. Ten to fifteen minutes of teaching. One hinge, everyone answers, you either go on or you do not. Practice while you sample five books. One correction aimed at the error you actually saw. A single question at the end if you need names for tomorrow.</p>
+<p>Objective in language a pupil could fail. Ten to fifteen minutes of teaching. One hinge, everyone answers, you either go on or you do not. Practice while you sample five books. One correction aimed at the error you actually saw. <a href="/exit-ticket-tool">A single question at the end</a> if you need names for tomorrow.</p>
 
 <p>That is the whole strategy. It does not need a new app every half term, and it does not need a worksheet called "AfL". It needs a question you wrote the night before, and the nerve to stop when the answers say stop.</p>
 
