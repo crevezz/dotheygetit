@@ -141,11 +141,9 @@
 
   setTimeout(tryArm, 45000);
 
-  // Mobile: show the top banner straight away.
+  // Mobile: no banner on arrival. It slides in after 25 seconds, or once they have scrolled half the page.
   if (window.matchMedia('(max-width: 759px)').matches) {
-    started = 0;
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryArm);
-    else tryArm();
+    setTimeout(tryArm, 25000);
   }
 
   if (closeBtn) closeBtn.addEventListener('click', dismiss);
