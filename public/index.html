@@ -214,6 +214,14 @@ gtag("set","ads_data_redaction",true);gtag("set","url_passthrough",true);
         <h3>Past checks</h3>
         <div id="checkList"><p class="muted">None yet.</p></div>
         <div id="results"></div>
+        <div id="auraTeacher" class="hidden">
+          <h3>Aura and effort</h3>
+          <p class="muted tiny">Aura is for the mark, for improving, and for a run of lessons. Trying still counts. Nothing is added for being fast.</p>
+          <div id="effortList"></div>
+          <h3>Stuck</h3>
+          <p class="muted tiny">Only you see these notes. The class does not.</p>
+          <div id="stuckList"><p class="muted">No one is waiting.</p></div>
+        </div>
       </div>
 
     </div>
@@ -253,11 +261,72 @@ gtag("set","ads_data_redaction",true);gtag("set","url_passthrough",true);
       <p class="muted tiny">Your answers go to your teacher, and to an AI that helps them read them. <a href="/privacy">Privacy</a>.</p>
     </div>
 
+    <div class="card narrow hidden" id="under13Card">
+      <h2>Before you start</h2>
+      <p class="muted" id="under13Class">Are you under 13? This is a yes or no. We never ask for your date of birth.</p>
+      <div class="aura-pills" role="group" aria-label="Are you under 13?">
+        <button type="button" class="tab" id="underYes">Yes</button>
+        <button type="button" class="tab" id="underNo">No</button>
+      </div>
+      <div id="guardianFields" class="hidden">
+        <label for="guardianEmail">Parent or guardian email</label>
+        <input id="guardianEmail" type="email" autocomplete="email" placeholder="parent@example.com"/>
+        <label class="consent">
+          <input type="checkbox" id="guardianAgree"/>
+          <span>A parent or guardian agrees Get It? can keep their email with this class. The class does not see it.</span>
+        </label>
+      </div>
+      <button type="button" class="primary wide" id="btnUnderSave">Continue</button>
+      <p class="msg" id="underMsg"></p>
+    </div>
+
+    <div class="card hidden" id="pupilHome">
+      <div class="srow">
+        <h2 id="pupilHello">Your class</h2>
+        <button type="button" class="small-btn" id="btnPupilLeave">Not you?</button>
+      </div>
+      <p class="muted" id="pupilClassLine"></p>
+      <div class="stat-row">
+        <div class="stat aura-num"><b id="pupilAura">0</b><span>Aura</span></div>
+        <div class="stat aura-num"><b id="pupilStreak">0</b><span id="pupilStreakSub">Lessons in a row</span></div>
+      </div>
+      <div id="pupilCheck"></div>
+      <div class="aura-block">
+        <div class="srow">
+          <h3>Class leaderboard</h3>
+        </div>
+        <p class="muted tiny" id="pupilBoardNote"></p>
+        <ol class="board" id="pupilBoard"></ol>
+      </div>
+      <div class="aura-block" id="stuckBlock">
+        <h3>I&rsquo;m stuck</h3>
+        <p class="muted tiny">Only your teacher sees this. Your class does not. You cannot message anyone else.</p>
+        <label for="stuckNote">What are you stuck on?</label>
+        <textarea id="stuckNote" rows="3" maxlength="400" placeholder="The part you want help with"></textarea>
+        <div class="btnrow">
+          <button type="button" class="primary" id="btnStuckSend">Send to my teacher</button>
+        </div>
+        <p class="msg" id="stuckMsg"></p>
+        <div id="stuckMine"></div>
+      </div>
+      <div class="aura-block">
+        <label class="consent">
+          <input type="checkbox" id="quietMode"/>
+          <span>Hide my name on the leaderboard. I still earn aura.</span>
+        </label>
+      </div>
+      <details class="aura-how">
+        <summary>How aura works</summary>
+        <p id="auraHow"></p>
+      </details>
+    </div>
+
     <div class="card hidden" id="checkCard">
       <div class="srow">
         <h3 id="checkTopic"></h3>
         <span class="progress" id="progress"></span>
       </div>
+      <p class="check-aura" id="checkAuraStrip"></p>
       <div id="chat"></div>
       <div class="row stick">
         <input id="answer" placeholder="Type your answer..." autocomplete="off" autofocus/>
@@ -266,6 +335,23 @@ gtag("set","ads_data_redaction",true);gtag("set","url_passthrough",true);
       </div>
       <p class="msg" id="micMsg"></p>
       <p class="msg" id="chatMsg"></p>
+      <div id="awardSlot"></div>
+      <div id="checkStuck" class="hidden">
+        <button type="button" class="ghost" id="btnCheckStuck">I&rsquo;m stuck</button>
+        <div id="checkStuckBox" class="hidden">
+          <p class="muted tiny">Only your teacher sees this. Your class does not.</p>
+          <label for="checkStuckNote">What are you stuck on?</label>
+          <textarea id="checkStuckNote" rows="3" maxlength="400" placeholder="The part you want help with"></textarea>
+          <div class="btnrow">
+            <button type="button" class="primary" id="btnCheckStuckSend">Send to my teacher</button>
+          </div>
+          <p class="msg" id="checkStuckMsg"></p>
+          <div id="checkStuckMine"></div>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="ghost hidden" id="btnBackHome">Back to your class</button>
+      </div>
     </div>
 
   </section>
@@ -329,5 +415,6 @@ window.__resetToken = '';
 <script src="copy.js"></script>
 <script src="check-marks.js"></script>
 <script src="app.js"></script>
+<script src="pupil-aura.js"></script>
 </body>
 </html>

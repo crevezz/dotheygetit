@@ -821,3 +821,77 @@ footer.sitenote .legal a{text-decoration:underline;text-underline-offset:2px}
   #view-teacher > #signinCard,#view-student > #joinCard{padding:28px 20px 24px;border-radius:20px}
   #signinCard .btnrow{grid-template-columns:1fr}
 }
+
+/* --------------------------------------------------------------- aura */
+.aura-pills{
+  display:flex;gap:6px;flex-wrap:wrap;width:100%;
+  background:var(--surface);padding:4px;border-radius:12px;border:1px solid var(--line);
+  margin:8px 0 14px;
+}
+.aura-pills .tab{flex:1 1 6rem;min-height:44px;white-space:normal;text-align:center}
+.stat.aura-num b{
+  font-size:clamp(1.7rem, 1rem + 2vw, 2rem);
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.aura-block{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.aura-block h3{margin-bottom:8px}
+.aura-how{margin-top:16px}
+.aura-how summary{cursor:pointer;font-weight:700}
+.aura-how p{margin:8px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.check-aura{margin:0 0 4px;color:var(--muted);font-size:14.5px;font-weight:650;overflow-wrap:anywhere}
+.aura-next h3{margin:4px 0 12px;overflow-wrap:anywhere}
+#pupilHello,#checkTopic,.bonus-q,.sresult .name{overflow-wrap:anywhere}
+.board{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.board li{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);min-height:48px;
+}
+.board li.you{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,140,255,.18)}
+.board .place{font-weight:800;min-width:1.6rem;color:var(--muted)}
+.board .who{flex:1 1 8rem;min-width:0;overflow-wrap:anywhere;font-weight:650}
+.board .pts{margin-left:auto;font-weight:700}
+.board .pts b{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.board-empty{color:var(--muted)}
+.award{margin-top:16px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--bg2)}
+.award.lv-green{border-color:rgba(61,220,132,.45)}
+.award.lv-amber{border-color:rgba(255,200,87,.45)}
+.award.lv-red{border-color:rgba(255,107,107,.45)}
+.award-level{font-weight:800;font-size:1.15rem;margin:0 0 6px}
+.award-total{margin:0}
+.award-total b{font-size:clamp(1.6rem, 1rem + 2vw, 2.1rem);font-weight:800;letter-spacing:-.03em}
+.award-bits{margin:8px 0 12px;padding-left:1.1rem}
+.bonus-q{font-size:1.05rem;font-weight:650;margin:0 0 10px}
+.aura-bit{font-size:13.5px;font-weight:700;color:var(--accent)}
+.tag.stuck-tag{color:var(--amber);border-color:rgba(255,200,87,.45);background:rgba(255,200,87,.1);white-space:normal;text-align:center}
+.effort-row,.stuck-row{
+  border:1px solid var(--line);background:var(--bg2);border-radius:14px;
+  padding:12px 14px;margin:0 0 10px;
+}
+.effort-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+.effort-name{font-weight:700;overflow-wrap:anywhere}
+.effort-meta{color:var(--muted);overflow-wrap:anywhere}
+.stuck-row p{overflow-wrap:anywhere;margin:0 0 8px}
+.stuck-actions{display:flex;flex-wrap:wrap;gap:8px}
+.stuck-actions .small-btn,.stuck-actions button{white-space:normal;text-align:center}
+.stuck-actions .small-btn.on,.stuck-actions button.on{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border:none;box-shadow:0 6px 18px rgba(79,140,255,.3);
+}
+.stuck-mine{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.stuck-mine li{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+#pupilHome textarea,#under13Card textarea,#checkStuckBox textarea{
+  width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  color:var(--text);font:inherit;font-size:1rem;line-height:1.45;padding:12px 14px;
+}
+#guardianFields label,#stuckBlock label,#checkStuckBox label,#pupilHome label:not(.consent){
+  display:block;font-size:12.5px;font-weight:650;color:#aebcd8;margin:14px 0 8px;
+}
+#pupilHome .consent,#under13Card .consent{font-size:15px;line-height:1.45}
+@media (max-width:640px){
+  .board .pts{margin-left:0}
+  .stat.aura-num{min-width:0}
+}
