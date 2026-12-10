@@ -7,6 +7,7 @@ const qrcode = require('qrcode');
 const { chatComplete, describeProvider, runWithUsage, takeUsage } = require('./llm');
 const { sendMail } = require('./netlify/functions/lib/pdf-mail');
 const COPY = require('./public/copy.js');
+const auraData = require('./aura-data');
 
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, 'public');
@@ -101,6 +102,7 @@ function normalise() {
   if (!Array.isArray(store.classes)) store.classes = [];
   if (!Array.isArray(store.sessions)) store.sessions = [];
   if (!store.tokens || typeof store.tokens !== 'object') store.tokens = {};
+  auraData.ensure(store);
 }
 
 // Storage: Redis when REDIS_URL is set (survives restarts and deploys),
@@ -181,6 +183,14 @@ function cookies(req) {
     if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
   });
   return out;
+}
+
+function pupilCookie(token, req) {
+  const secure = req && String((req.headers && req.headers['x-forwarded-proto']) || '') === 'https';
+  return 'pid=' + token + '; HttpOnly; Path=/; Max-Age=31536000; SameSite=Lax' + (secure ? '; Secure' : '');
+}
+function clearPupilCookie() {
+  return 'pid=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax';
 }
 
 /* Who is on the app right now. Memory only for the "right now" view: nothing
@@ -277,6 +287,26 @@ function liveSnapshot() {
     today: { checks: checksToday, answers: answersToday, teachers: teachersToday.size },
     asOf: now
   };
+}
+
+function currentPupil(req) {
+  return auraData.pupilByToken(store, cookies(req).pid);
+}
+
+async function makeBonusQuestion(topic) {
+  const safe = String(topic || 'this topic').replace(/"/g, '').slice(0, 120);
+  const raw = await llm([{
+    role: 'system',
+    content: `Write one short bonus question on "${safe}" for a pupil who finished the class check early.
+Plain words a pupil can answer by typing. No pictures.
+Also give 2 mark points a correct answer would actually say.
+Return ONLY JSON: {"question":"...","marks":["...","..."]}`
+  }], { json: true, temperature: 0.4, maxTokens: 220 });
+  const o = parseJson(raw) || {};
+  const question = String(o.question || '').trim();
+  const marks = Array.isArray(o.marks) ? o.marks.map(m => String(m || '').trim()).filter(Boolean).slice(0, 3) : [];
+  if (!question) return null;
+  return { question, marks };
 }
 
 function currentTeacher(req) {
@@ -602,6 +632,31 @@ function mockQuestionList(blob) {
 function mockAiReply(messages) {
   const blob = (messages || []).map(m => String((m && m.content) || '')).join('\n');
   if (/Reply with exactly:\s*OK/i.test(blob)) return 'OK';
+  /* MOCK_AI only. A test answer can name the colour. Live marking never sees this. */
+  if (/MOCK_LEVEL:green/.test(blob) && /"shown"/.test(blob)) {
+    return JSON.stringify({ shown: [1, 2, 3, 4, 5, 6], reason: true });
+  }
+  if (/MOCK_LEVEL:red/.test(blob) && /"shown"/.test(blob)) {
+    return JSON.stringify({ shown: [], reason: false });
+  }
+  if (/MOCK_LEVEL:green/.test(blob) && /gotRight/.test(blob)) {
+    return JSON.stringify({
+      gotRight: ['the main idea'], level: 'green', gets: 'the main idea',
+      shaky: '', faked: false, notes: 'Test mark.', nextStep: ''
+    });
+  }
+  if (/MOCK_LEVEL:red/.test(blob) && /gotRight/.test(blob)) {
+    return JSON.stringify({
+      gotRight: [], level: 'red', gets: '', shaky: 'the main idea',
+      faked: false, notes: 'Test mark.', nextStep: 'Recap the main idea.'
+    });
+  }
+  if (/bonus question/i.test(blob) && /"question"/.test(blob)) {
+    return JSON.stringify({
+      question: 'What is one thing you remember about this?',
+      marks: ['says the idea', 'says why']
+    });
+  }
   if (/"followup"/.test(blob)) return JSON.stringify({ followup: false, question: '' });
   if (/"shown"/.test(blob)) return JSON.stringify({ shown: [1], reason: true });
   if (/gotRight/.test(blob)) {
@@ -2779,7 +2834,11 @@ const server = http.createServer((req, res) => runWithUsage(async () => {
       if (!s) return sendErr(res, 'Check not found.');
       noteCheck(s.id);
       const c = store.classes.find(x => x.id === s.classId);
-      return sendJson(res, { check: s, className: c ? c.name : '', classCode: c ? c.code : '' });
+      return sendJson(res, {
+        check: auraData.decorateCheck(store, s),
+        className: c ? c.name : '',
+        classCode: c ? c.code : ''
+      }, { 'Cache-Control': 'no-store' });
     }
 
     // ---- generate questions
@@ -3007,7 +3066,19 @@ Return ONLY JSON: {"points":["...","..."]} - one point per question, in order.` 
       const v = await gradeCheck(topic, transcript, questions, marks, year);
       const usage = takeUsage() || { calls: 0, prompt: 0, completion: 0, reasoning: 0, byModel: {} };
       if (usage.calls) console.log('AI usage ' + usage.calls + ' calls, in ' + usage.prompt + ', out ' + usage.completion + ', think ' + usage.reasoning);
-      return sendJson(res, { verdict: v, usage });
+      /* The mark the pupil is shown is the one just worked out here. Aura is
+         awarded from this copy, not from whatever the browser sends back. */
+      let gradeId = '';
+      const who = String(b.name || '').trim();
+      if (b.code && who) {
+        const cls = store.classes.find(x => x.code === String(b.code).trim().toLowerCase());
+        const sess = cls && latestSessionForClass(cls.id);
+        if (sess) {
+          gradeId = auraData.stashGrade(sess, who, v);
+          saveStore();
+        }
+      }
+      return sendJson(res, { verdict: v, usage, gradeId });
     }
 
     // ---- owner view: every teacher, class and check on the system
@@ -3124,6 +3195,7 @@ Return ONLY JSON: {"points":["...","..."]} - one point per question, in order.` 
       store.teachers = store.teachers.filter(x => x.id !== t.id);
       store.classes = store.classes.filter(c => c.teacherId !== t.id);
       store.sessions = store.sessions.filter(s => !ids.includes(s.classId) && s.teacherId !== t.id);
+      auraData.forgetClasses(store, ids);
       for (const [tok, owner] of Object.entries(store.tokens)) if (owner === t.id) delete store.tokens[tok];
       forgetTeacher(t.id);
       theirs.forEach(s => forgetCheck(s.id));
@@ -3187,9 +3259,10 @@ Return ONLY JSON: {"points":["...","..."]} - one point per question, in order.` 
       const s = latestSessionForClass(c.id);
       if (!s) return sendErr(res, 'No check is ready for this class yet.');
       noteCheck(s.id);
-      s.students.push({ name, transcript: String(b.transcript || ''), verdict: b.verdict || null, at: Date.now() });
+      const saved = auraData.confirmResult(store, c, s, name, b.gradeId, b.verdict || null, b.transcript);
+      if (saved.error) return sendErr(res, saved.error);
       saveStore();
-      return sendJson(res, { ok: true });
+      return sendJson(res, saved);
     }
 
     // ---- delete a class, and everything inside it
@@ -3204,6 +3277,7 @@ Return ONLY JSON: {"points":["...","..."]} - one point per question, in order.` 
       going.forEach(s => forgetCheck(s.id));
       store.classes = store.classes.filter(x => x.id !== c.id);
       store.sessions = store.sessions.filter(s => s.classId !== c.id);
+      auraData.forgetClasses(store, [c.id]);
       saveStore();
       return sendJson(res, { ok: true, deletedChecks: gone });
     }
@@ -3216,7 +3290,10 @@ Return ONLY JSON: {"points":["...","..."]} - one point per question, in order.` 
       const s = store.sessions.find(x => x.id === b.id && x.teacherId === t.id);
       if (!s) return sendErr(res, 'Check not found.');
       forgetCheck(s.id);
+      const classId = s.classId;
+      auraData.forgetCheckNotes(store, s.id);
       store.sessions = store.sessions.filter(x => x.id !== s.id);
+      auraData.recomputeClass(store, classId);
       saveStore();
       return sendJson(res, { ok: true });
     }
@@ -3338,8 +3415,9 @@ Return ONLY JSON: {"points":["...","..."]} - one point per question, in order.` 
       const ai = stu.aiLevel || (stu.verdict && stu.verdict.level) || null;
       if (lv && lv === ai) { stu.teacherLevel = null; }        /* agreeing is not a correction */
       else { stu.teacherLevel = lv || null; stu.aiLevel = ai; if (lv) stu.overriddenAt = Date.now(); }
+      if (stu.auraEligible) auraData.recomputePupil(store, s.classId, auraData.nameKey(stu.name));
       saveStore();
-      return sendJson(res, { ok: true, level: stu.teacherLevel, aiLevel: stu.aiLevel });
+      return sendJson(res, { ok: true, level: stu.teacherLevel, aiLevel: stu.aiLevel, aura: stu.aura || null });
     }
 
     if (p === '/api/export' && req.method === 'GET') {
@@ -3359,12 +3437,13 @@ Return ONLY JSON: {"points":["...","..."]} - one point per question, in order.` 
 
       const head = ['Pupil']
         .concat(checks.map(s => s.topic + ' (' + new Date(s.createdAt).toISOString().slice(0, 10) + ')'))
-        .concat(['Checks done', 'Latest level', 'No reason given', 'Shaky on', 'Next step']);
+        .concat(['Checks done', 'Latest level', 'No reason given', 'Shaky on', 'Next step', 'Fair aura', 'Effort']);
       const rows = names.map(n => {
         const cells = checks.map(s => { const st = find(s, n); return st ? ((st.verdict && st.verdict.level) || 'amber') : ''; });
         const verdicts = checks.map(s => find(s, n)).filter(st => st && st.verdict).map(st => st.verdict);
         const last = verdicts[verdicts.length - 1] || {};
-        return [n].concat(cells).concat([verdicts.length, last.level || '', last.noReason ? 'yes' : '', last.shaky || '', last.nextStep || '']);
+        const sum = auraData.summaryFor(store, classId, auraData.nameKey(n));
+        return [n].concat(cells).concat([verdicts.length, last.level || '', last.noReason ? 'yes' : '', last.shaky || '', last.nextStep || '', sum.fairAura, sum.effort]);
       });
       const note = ['NOTE: AI guidance only - not a formal assessment or grade. A teacher must review this before it informs any decision.', '', '', '', ''];
       const csv = '\uFEFF' + [head].concat(rows).concat([note]).map(r => r.map(quote).join(',')).join('\r\n') + '\r\n';
@@ -3375,6 +3454,113 @@ Return ONLY JSON: {"points":["...","..."]} - one point per question, in order.` 
         'Cache-Control': 'no-store'
       });
       return res.end(csv);
+    }
+
+    /* Aura. Same class code, same marker, same store. No separate account. */
+    if (p === '/api/pupil/join' && req.method === 'POST') {
+      if (tooMany(req, 'pupil-join', 40, 60000)) return sendErr(res, 'Slow down a moment, then try again.', 429);
+      const b = await readBody(req);
+      const code = String(b.code || '').trim().toLowerCase();
+      const c = store.classes.find(x => x.code === code);
+      if (!c) return sendErr(res, 'No class found with that code.', 404);
+      const out = auraData.joinPupil(store, c, b);
+      if (out.error) return sendErr(res, out.error, out.status || 400);
+      if (out.needsConsent) {
+        return sendJson(res, { needsConsent: true, className: out.className || c.name || '' }, { 'Cache-Control': 'no-store' });
+      }
+      saveStore();
+      return sendJson(res, out.home, { 'Set-Cookie': pupilCookie(out.pupil.token, req), 'Cache-Control': 'no-store' });
+    }
+
+    if (p === '/api/pupil/home' && req.method === 'GET') {
+      const out = auraData.home(store, currentPupil(req), url.searchParams.get('code'));
+      if (out.error) return sendErr(res, out.error, out.status || 400);
+      if (out.needsJoin) return sendJson(res, { needsJoin: true, className: out.className || '' }, { 'Cache-Control': 'no-store' });
+      return sendJson(res, out.home, { 'Cache-Control': 'no-store' });
+    }
+
+    if (p === '/api/pupil/leave' && req.method === 'POST') {
+      return sendJson(res, { ok: true }, { 'Set-Cookie': clearPupilCookie(), 'Cache-Control': 'no-store' });
+    }
+
+    if (p === '/api/pupil/quiet' && req.method === 'POST') {
+      const pupil = currentPupil(req);
+      if (!pupil) return sendErr(res, 'Join the class first.', 401);
+      const b = await readBody(req);
+      const home = auraData.setQuiet(store, pupil, b.on === true || b.on === 'true' || b.on === 'yes');
+      saveStore();
+      return sendJson(res, home, { 'Cache-Control': 'no-store' });
+    }
+
+    if (p === '/api/pupil/stuck' && req.method === 'POST') {
+      if (tooMany(req, 'pupil-stuck', 12, 60000)) return sendErr(res, 'Slow down a moment, then try again.', 429);
+      const pupil = currentPupil(req);
+      if (!pupil) return sendErr(res, 'Join the class first.', 401);
+      const b = await readBody(req);
+      const out = auraData.addStuck(store, pupil, b);
+      if (out.error) return sendErr(res, out.error, out.status || 400);
+      saveStore();
+      return sendJson(res, out, { 'Cache-Control': 'no-store' });
+    }
+
+    if (p === '/api/pupil/bonus' && req.method === 'POST') {
+      if (tooMany(req, 'pupil-bonus', 20, 60000)) return sendErr(res, 'Slow down a moment, then try again.', 429);
+      const pupil = currentPupil(req);
+      if (!pupil) return sendErr(res, 'Join the class first.', 401);
+      const session = auraData.latestSession(store, pupil.classId);
+      if (!session) return sendErr(res, 'No check is ready for this class yet.');
+      const ready = (session.students || []).some(st => st.auraEligible && auraData.nameKey(st.name) === pupil.nameKey);
+      if (!ready) return sendErr(res, 'Finish the check first.');
+      let made = null;
+      const open = session && (session.bonusQuestions || []).find(b => b.pupilKey === pupil.nameKey && !b.answered);
+      if (!open) {
+        try { made = await makeBonusQuestion(session ? session.topic : ''); }
+        catch (e) { logError('/api/pupil/bonus', e.message || String(e)); }
+      }
+      const out = auraData.startBonus(store, pupil, made);
+      if (out.error) return sendErr(res, out.error, out.status || 400);
+      saveStore();
+      return sendJson(res, out, { 'Cache-Control': 'no-store' });
+    }
+
+    if (p === '/api/pupil/bonus/answer' && req.method === 'POST') {
+      if (tooMany(req, 'pupil-bonus', 20, 60000)) return sendErr(res, 'Slow down a moment, then try again.', 429);
+      const pupil = currentPupil(req);
+      if (!pupil) return sendErr(res, 'Join the class first.', 401);
+      const b = await readBody(req);
+      const session = auraData.latestSession(store, pupil.classId);
+      const q = session && (session.bonusQuestions || []).find(x => x.id === String(b.questionId || ''));
+      if (!q || q.pupilKey !== pupil.nameKey) return sendErr(res, 'That question is not yours.');
+      if (q.answered) return sendErr(res, 'You have already answered that one.');
+      const answer = String(b.answer || '').trim();
+      if (!answer) return sendErr(res, 'Type an answer first.');
+      const transcript = 'Examiner: ' + q.question + '\nStudent: ' + answer;
+      let verdict = null;
+      try { verdict = await gradeCheck(session.topic, transcript, [q.question], [q.marks]); }
+      catch (e) { logError('/api/pupil/bonus/answer', e.message || String(e)); }
+      const out = auraData.takeBonus(store, pupil, b, verdict);
+      if (out.error) return sendErr(res, out.error, out.status || 400);
+      saveStore();
+      return sendJson(res, out, { 'Cache-Control': 'no-store' });
+    }
+
+    if (p === '/api/class/aura' && req.method === 'GET') {
+      const t = currentTeacher(req);
+      if (!t) return sendErr(res, 'Not logged in.', 401);
+      const classId = url.searchParams.get('classId');
+      const c = store.classes.find(x => x.id === classId && x.teacherId === t.id);
+      if (!c) return sendErr(res, 'Class not found.', 404);
+      return sendJson(res, auraData.teacherAura(store, c), { 'Cache-Control': 'no-store' });
+    }
+
+    if (p === '/api/stuck/status' && req.method === 'POST') {
+      const t = currentTeacher(req);
+      if (!t) return sendErr(res, 'Not logged in.', 401);
+      const b = await readBody(req);
+      const out = auraData.setStuckStatus(store, t, b.id, b.status);
+      if (out.error) return sendErr(res, out.error, out.status || 400);
+      saveStore();
+      return sendJson(res, out, { 'Cache-Control': 'no-store' });
     }
 
     return sendErr(res, 'Unknown endpoint.', 404);

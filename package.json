@@ -13,6 +13,7 @@
     "test:opt-out": "node test-marketing-opt-out.js",
     "test:signup-notify": "node test-signup-notify.js",
     "test:reset": "node test-password-reset.js",
+    "test:aura": "node --test test-aura-rules.js && node test-aura.js",
     "ads": "node marketing/ad.js",
     "adfilm": "node marketing/ad-film.js",
     "story": "node tutorial/story-voice.js",

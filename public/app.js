@@ -67,13 +67,14 @@ function applySharedCopy() {
 applySharedCopy();
 
 // --------------------------------------------------------------------- tabs
-document.querySelectorAll('.tab').forEach(btn => {
+document.querySelectorAll('header .tab').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('header .tab').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const t = btn.id === 'tab-teacher' ? 'teacher' : 'student';
     $('#view-teacher').classList.toggle('hidden', t !== 'teacher');
     $('#view-student').classList.toggle('hidden', t !== 'student');
+    if (t === 'student' && window.PupilAura) PupilAura.restore();
   });
 });
 
@@ -331,6 +332,7 @@ $('#btnAddClass').addEventListener('click', async () => {
 
 $('#btnCloseClass').addEventListener('click', () => {
   stopPolling();
+  stopAuraPolling();
   activeClass = null;
   $('#classPanel').classList.add('hidden');
   renderClasses();
@@ -361,6 +363,10 @@ async function openClass(id) {
   renderClasses();
   await loadChecks();
   await loadRoster();
+  const auraBox = document.getElementById('auraTeacher');
+  if (auraBox) auraBox.classList.remove('hidden');
+  if (window.PupilAura) PupilAura.paintTeacher(c.id);
+  startAuraPolling();
 }
 
 $('#btnCopyCode').addEventListener('click', () => {
@@ -686,8 +692,38 @@ function renderChecks() {
   }));
 }
 
+function stuckOpenHtml(list) {
+  const rows = list || [];
+  if (!rows.length) return '';
+  return `<div class="stuck-live"><h3>Stuck on this check</h3>
+    <p class="muted tiny">Only you see these. The class does not.</p>
+    ${rows.map(n => `<div class="stuck-row">
+      <p><b>${esc(n.name)}</b> <span class="tag stuck-tag">${esc(n.label || 'Sent')}</span></p>
+      <p>${esc(n.note)}</p>
+      <div class="stuck-actions">
+        <button type="button" class="small-btn${n.status === 'seen' ? ' on' : ''}" data-stuck="${esc(n.id)}" data-status="seen">Seen</button>
+        <button type="button" class="small-btn${n.status === 'helping' ? ' on' : ''}" data-stuck="${esc(n.id)}" data-status="helping">Help in class</button>
+        <button type="button" class="small-btn${n.status === 'done' ? ' on' : ''}" data-stuck="${esc(n.id)}" data-status="done">Done</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
 function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
 function startPolling() { stopPolling(); pollTimer = setInterval(() => openCheck(activeCheckId, true), 12000); }
+let auraTimer = null;
+function stopAuraPolling() { if (auraTimer) { clearInterval(auraTimer); auraTimer = null; } }
+function startAuraPolling() {
+  stopAuraPolling();
+  auraTimer = setInterval(() => {
+    if (activeClass && window.PupilAura) PupilAura.paintTeacher(activeClass.id);
+  }, 8000);
+}
+async function refreshAuraTeacher() {
+  if (activeCheckId) await openCheck(activeCheckId, true);
+  else if (activeClass && window.PupilAura) await PupilAura.paintTeacher(activeClass.id);
+}
+window.refreshAuraTeacher = refreshAuraTeacher;
 
 async function openCheck(id, quiet) {
   if (!id) return;
@@ -697,6 +733,7 @@ async function openCheck(id, quiet) {
     const j = await api('/api/session?id=' + encodeURIComponent(id));
     const s = j.check || {};
     drawResults(s, s.students || []);
+    if (window.PupilAura && activeClass) PupilAura.paintTeacher(activeClass.id);
     if (!quiet) renderChecks();
   } catch (e) {
     if (!quiet) $('#results').innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p></div>`;
@@ -746,6 +783,8 @@ function drawResults(s, students) {
           const l = final || (row.dataset.ailevel || '');
           if (l) { tag.className = 'tag lv-' + l; tag.textContent = COPY.verdictLabel(l); }
         }
+        const bit = row.querySelector('.aura-bit');
+        if (bit && r.aura && r.aura.total != null) bit.textContent = r.aura.total + ' aura';
         let changed = row.querySelector('.changed');
         if (final) {
           if (!changed) {
@@ -757,6 +796,7 @@ function drawResults(s, students) {
         } else if (changed) changed.remove();
       }
       toast(final ? COPY.changedByYou : 'Back to the marking');
+      if (activeClass && window.PupilAura) PupilAura.paintTeacher(activeClass.id);
     });
 
     /* Fold a card down to the name and the colour. Thirty finished pupils is thirty long
@@ -783,6 +823,7 @@ function drawResults(s, students) {
     $('#results').innerHTML =
       `<div class="card"><h3>${esc(s.topic || '')}</h3>
         <p class="muted">Nobody has finished yet. Give the class the code <b>${esc((activeClass && activeClass.code) || '')}</b> and leave this page open. It updates by itself.</p>
+        ${stuckOpenHtml(s.stuckOpen)}
       </div>`;
     return;
   }
@@ -826,8 +867,10 @@ function drawResults(s, students) {
     const gotAll = ev.reduce((n, e) => n + e.got, 0);
     const ofAll = ev.reduce((n, e) => n + e.total, 0);
     const notes = st.teacherLevel ? '' : (v.notes && v.notes !== COPY.verdictLabel(lv) ? v.notes : '');
+    const auraBit = st.aura && Number(st.aura.total) ? `<span class="aura-bit">${esc(String(st.aura.total))} aura</span>` : '';
+    const stuckBit = st.stuck ? '<span class="tag stuck-tag">Stuck</span>' : '';
     return `<div class="sresult lv-${esc(lv)}${drawResults.folded && drawResults.folded.has(String(st.name)) ? ' folded' : ''}" data-ailevel="${esc(v.level || '')}">
-      <div class="head"><span class="name">${esc(st.name)}</span><span class="tag lv-${esc(lv)}" data-tip="${esc(tip)}">${esc(COPY.verdictLabel(lv))}</span>${st.teacherLevel ? `<span class="changed">${esc(COPY.changedByYou)}</span>` : ''}</div>
+      <div class="head"><span class="name">${esc(st.name)}</span>${auraBit}${stuckBit}<span class="tag lv-${esc(lv)}" data-tip="${esc(tip)}">${esc(COPY.verdictLabel(lv))}</span>${st.teacherLevel ? `<span class="changed">${esc(COPY.changedByYou)}</span>` : ''}</div>
       ${notes ? `<div class="notes">${esc(notes)}</div>` : ''}
       ${ev.length ? `<div class="evwrap">
         <div class="evhead" data-tip="Key points from your mark scheme. A tick is one their answer showed. The words in quotes are exactly what the pupil typed.">${esc(COPY.countLine(gotAll, ofAll))}</div>
@@ -905,7 +948,8 @@ function drawResults(s, students) {
          <div class="stat red" data-tip="${esc(COPY.tipRed)}"><b>${L.red}</b><span>${esc(COPY.statRed)}</span></div>
          <div class="stat green" data-tip="${esc(COPY.tipNoReason)}"><b>${noReasonCount}</b><span>${esc(COPY.statNoReason)}</span></div>
        </div>
-       <p class="summary"><b>${students.length}</b> finished · <b>${needHelp}</b> need${needHelp === 1 ? 's' : ''} a hand</p>
+       <p class="summary"><b>${students.length}</b> finished · <b>${needHelp}</b> need${needHelp === 1 ? 's' : ''} a hand${(s.stuckOpen || []).length ? ' · <b>' + (s.stuckOpen || []).length + '</b> stuck' : ''}</p>
+       ${stuckOpenHtml(s.stuckOpen)}
        ${worst.length ? `<div class="lostit">
          <ul>${worst.map(w => `<li><div>${esc(COPY.reteachLine(w.t))}</div><div class="lostn">${esc(COPY.missedLine(w.n))}</div></li>`).join('')}</ul>
        </div>` : ''}
@@ -1634,9 +1678,11 @@ $('#btnJoin').addEventListener('click', async () => {
         return;
       }
     } catch (e) {
-      setMsg($('#joinMsg'), e.message);
-      $('#btnJoin').disabled = false;
-      return;
+      if (!/no check is ready/i.test(e.message || '')) {
+        setMsg($('#joinMsg'), e.message);
+        $('#btnJoin').disabled = false;
+        return;
+      }
     }
     $('#btnJoin').disabled = false;
   }
@@ -1652,41 +1698,50 @@ $('#btnJoin').addEventListener('click', async () => {
 
   $('#btnJoin').disabled = true;
   try {
-    let j = (joinCache && joinCache.code === code) ? joinCache.data : null;
-    if (!j) j = await api('/api/join?code=' + encodeURIComponent(code));
-    joinCache = null;
-    /* A pupil who has already finished this check gets a done screen, not the chat - they
-       cannot answer it twice, and their first answers stand. */
-    const jj = await api('/api/join?code=' + encodeURIComponent(code) + '&name=' + encodeURIComponent(name)).catch(() => null);
-    if (jj && jj.done) {
-      $('#joinCard').classList.add('hidden');
-      $('#checkCard').classList.remove('hidden');
-      $('#checkTopic').textContent = (jj.check && jj.check.topic) || (j.check && j.check.topic) || '';
-      $('#chat').innerHTML = '<div class="bubble examiner">You have already finished this check - thank you! There is nothing more to do. You can close this page.</div>';
-      const stick = document.querySelector('.row.stick'); if (stick) stick.classList.add('hidden');
-      const ab = $('#answer'); if (ab) ab.disabled = true;
-      return;
-    }
-    chat = {
-      history: [], covered: 0, digs: 0,
-      topic: j.check.topic,
-      questions: j.check.questions || [],
-      done: false, name, code
-    };
-    $('#joinCard').classList.add('hidden');
-    $('#checkCard').classList.remove('hidden');
-    const stick = document.querySelector('.row.stick');
-    if (stick) stick.classList.remove('hidden');
-    $('#checkTopic').textContent = j.check.topic;
-    $('#chat').innerHTML = '';
-    $('#progress').textContent = '';
-    updateProgress();
-    await nextTurn();
+    if (!window.PupilAura) throw new Error('The pupil screen did not load. Refresh the page.');
+    await PupilAura.enter(code, name);
   } catch (e) {
     setMsg($('#joinMsg'), e.message);
   }
   $('#btnJoin').disabled = false;
 });
+
+async function startPupilCheck(code, name) {
+  const j = await api('/api/join?code=' + encodeURIComponent(code) + '&name=' + encodeURIComponent(name));
+  if (j && j.done) return { done: true, topic: j.check && j.check.topic };
+  chat = {
+    history: [], covered: 0, digs: 0,
+    topic: j.check.topic,
+    questions: j.check.questions || [],
+    done: false, name, code, gradeId: ''
+  };
+  $('#joinCard').classList.add('hidden');
+  const home = document.getElementById('pupilHome');
+  const under = document.getElementById('under13Card');
+  if (home) home.classList.add('hidden');
+  if (under) under.classList.add('hidden');
+  $('#checkCard').classList.remove('hidden');
+  const stuck = document.getElementById('checkStuck');
+  if (stuck) stuck.classList.remove('hidden');
+  const back = document.getElementById('btnBackHome');
+  if (back) back.classList.add('hidden');
+  const slot = document.getElementById('awardSlot');
+  if (slot) slot.innerHTML = '';
+  const stick = document.querySelector('#checkCard .row.stick');
+  if (stick) stick.classList.remove('hidden');
+  const answer = $('#answer');
+  if (answer) { answer.disabled = false; answer.value = ''; }
+  const send = $('#btnSend');
+  if (send) send.disabled = false;
+  $('#checkTopic').textContent = j.check.topic;
+  $('#chat').innerHTML = '';
+  $('#progress').textContent = '';
+  if (window.PupilAura) PupilAura.paintStrip();
+  updateProgress();
+  await nextTurn();
+  return { done: false, topic: j.check.topic };
+}
+window.startPupilCheck = startPupilCheck;
 
 function updateProgress() {
   const total = chat.questions.length;
@@ -1829,19 +1884,23 @@ async function finish() {
   if (micAnswer) micAnswer.hide();
 
   $('#chatMsg').textContent = '';
+  let award = null;
   try {
-    const j = await post('/api/verdict', { topic: chat.topic, transcript, code: chat.code, questions: chat.questions, marks: chat.marks || [] });
-    await post('/api/result', { code: chat.code, name: chat.name, transcript, verdict: j.verdict });
+    const j = await post('/api/verdict', { topic: chat.topic, transcript, code: chat.code, questions: chat.questions, marks: chat.marks || [], name: chat.name });
+    chat.gradeId = j.gradeId || '';
+    const saved = await post('/api/result', { code: chat.code, name: chat.name, transcript, verdict: j.verdict, gradeId: j.gradeId || '' });
+    award = { level: (j.verdict && j.verdict.level) || saved.level, aura: saved.aura, topic: chat.topic };
   } catch (e) {
     setMsg($('#chatMsg'), 'Could not send to your teacher. Tell them before you close this.');
   }
-  const stick = document.querySelector('.row.stick');
+  const stick = document.querySelector('#checkCard .row.stick');
   if (stick) stick.classList.add('hidden');
   $('#progress').textContent = 'Finished';
   const d = document.createElement('div');
   d.className = 'endline';
   d.textContent = 'All done. Your answers have gone to your teacher.';
   $('#chat').appendChild(d);
+  if (window.PupilAura) PupilAura.onFinished(award);
   d.scrollIntoView({ block: 'end', behavior: 'smooth' });
 }
 
@@ -1895,7 +1954,7 @@ async function finish() {
     if (choice === 'granted') loadGA();
     else if (choice !== 'denied') banner();
   }
-  document.querySelectorAll('.tab').forEach(function (btn) {
+  document.querySelectorAll('header .tab').forEach(function (btn) {
     btn.addEventListener('click', function () { setTimeout(sync, 0); });
   });
   var again = document.getElementById('cookieSettings');
